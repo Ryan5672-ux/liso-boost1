@@ -1,0 +1,56 @@
+
+name: Gerar APK LISO BOOST
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar projeto
+        uses: actions/checkout@v4
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android
+        uses: android-actions/setup-android@v3
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Extrair projeto ZIP
+        run: |
+          mkdir projeto
+          ZIP=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "Arquivo ZIP do projeto não encontrado"
+            exit 1
+          fi
+          unzip -q "$ZIP" -d projeto
+
+      - name: Compilar aplicativo
+        run: |
+          FILE=$(find projeto -name settings.gradle -o -name settings.gradle.kts | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "Arquivo settings.gradle não encontrado"
+            exit 1
+          fi
+          cd "$(dirname "$FILE")"
+          gradle assembleDebug
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: LISO-BOOST-APK
+          path: projeto/**/build/outputs/apk/debug/*.apk
+          
